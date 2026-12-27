@@ -99,4 +99,4 @@ The tests cover streak calculations, password verification, chart controls, tour
 
 ## Project credits
 
-Built by **Vanya C R** and **Vaishnavi M** for Database Management System (UE23CS351A) at **PES University**, with guidance from **Prof. Nivedita Kasturi**.
+Built by **Vanya C R** for Database Management System (UE23CS351A) at **PES University**, with guidance from **Prof. Nivedita Kasturi**.
