@@ -1,5 +1,6 @@
-streamlit
+streamlit>=1.51,<2
 mysql-connector-python
 bcrypt
 pandas
-plotly
+plotly>=6.0
+streamlit-calendar

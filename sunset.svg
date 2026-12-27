@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0.1" y2="1"><stop stop-color="#5349c6"/><stop offset=".43" stop-color="#bb83ed"/><stop offset=".72" stop-color="#ffac95"/><stop offset="1" stop-color="#ffdc89"/></linearGradient>
+<linearGradient id="lake" x2=".15" y2="1"><stop stop-color="#ffbd9e"/><stop offset=".5" stop-color="#ba8aee"/><stop offset="1" stop-color="#625ad6"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffad2"/><stop offset="1" stop-color="#ffcc79"/></linearGradient>
+<path id="fir" d="M0 0l-6 20 4-2-9 16 6-2-10 18h30L5 32l6 2-9-16 4 2Z"/>
+<path id="star" fill="#fff7db" d="M0 -6Q0 0 5 0Q0 0 0 6Q0 0 -5 0Q0 0 0 -6"/>
+</defs>
+<rect width="640" height="210" fill="url(#sky)"/>
+<g fill="#ffdaaf" opacity=".18"><circle cx="425" cy="104" r="85"/><circle cx="425" cy="104" r="65"/></g>
+<circle cx="425" cy="104" r="49" fill="url(#sun)"/>
+<g fill="#fff" opacity=".9"><circle cx="300" cy="58" r="1.7"/><circle cx="222" cy="20" r="1.4"/><circle cx="534" cy="39" r="1.5"/><circle cx="392" cy="25" r="1.1"/><circle cx="556" cy="60" r="1.5"/><circle cx="365" cy="56" r="1"/><circle cx="130" cy="81" r="2"/><use href="#star" x="325" y="30"/><use href="#star" x="506" y="54"/><use href="#star" x="591" y="16"/><use href="#star" x="195" y="58"/></g>
+<path fill="#ffd2be" opacity=".85" d="M244 96q12-6 34-6 19-21 37-4 25-5 33 4l60 6M443 83l56-6q8-9 26-5 19-23 41 1l47 10"/>
+<path fill="#a277d7" d="M0 90L182 76 274 133 343 103 416 143 502 99 524 108 639 63V160H0"/>
+<path fill="#785ac7" d="M0 65Q130 40 241 105L391 151H0M450 150L640 69V157"/>
+<path fill="#5546b3" d="M0 84L183 92 294 133 367 150H0M470 151L550 117 599 83 640 64V155"/>
+<path fill="url(#lake)" d="M0 148H640V210H0z"/>
+<path fill="#ffdbad" d="M384 149H467L437 153 458 155 400 158 437 160 388 164 455 166 403 170 430 172 365 174 431 169 378 167 414 162 389 161 433 155 405 154Z"/>
+<path stroke="#ffe7c1" stroke-width="2" d="M345 156h39m65 6h21m-23 16h42m-147 2h64m-8 8h28"/>
+<g fill="#392f8d"><path d="M0 82Q165 91 271 146L338 159H0M460 182Q564 145 640 104V206Z"/><use href="#fir" x="549" y="107"/><use href="#fir" x="568" y="98"/><use href="#fir" x="583" y="85"/></g>
+<g fill="#242060"><path d="M0 103Q140 97 288 169L483 210H0M640 129L481 198 352 210H640"/><use href="#fir" transform="translate(220 93) scale(1.15)"/><use href="#fir" x="243" y="111"/><use href="#fir" x="264" y="122"/><use href="#fir" transform="translate(610 47) scale(2.5)"/><use href="#fir" transform="translate(576 98) scale(1.6)"/><use href="#fir" x="542" y="140"/><use href="#fir" x="521" y="145"/></g>
+<path d="M340 73q9-1 13 6 4-8 12-9m-8-9q5-1 8 3 2-5 8-6m78-17q6 0 9 4 2-6 9-6" stroke="#392e80" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+</svg>

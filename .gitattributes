@@ -1,0 +1,10 @@
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.sql text eol=lf
+*.txt text eol=lf
+*.css text eol=lf
+*.svg text eol=lf
+*.jpg binary
+*.pdf binary

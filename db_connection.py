@@ -1,111 +1,87 @@
+import streamlit as st
 import mysql.connector
 from mysql.connector import Error
-import streamlit as st
 import pandas as pd
+import sqlite3
+import guest
 
-# RUBRIC: Centralized Database Connection
-# Database configuration - replace with your actual credentials
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password': '<your_password>',
-    'database': '<your_database>'
-}
+def get_db_config():
+    """Securely fetches credentials from secrets."""
+    return {
+        'host': st.secrets["database"]["host"],
+        'user': st.secrets["database"]["user"],
+        'password': st.secrets["database"]["password"],
+        'database': st.secrets["database"]["database"]
+    }
 
-# Use Streamlit's connection management for robustness
-@st.cache_resource
-def get_connection():
-    """Establishes a connection to the MySQL database."""
+def get_live_connection():
+    if "guest_db" in st.session_state:
+        return st.session_state.guest_db
     try:
-        conn = mysql.connector.connect(**db_config)
+        conn = st.session_state.get("mysql_db")
+        if conn is None or not conn.is_connected():
+            conn = mysql.connector.connect(**get_db_config(), connection_timeout=4, autocommit=True)
+            st.session_state.mysql_db = conn
         return conn
-    except Error as e:
-        st.error(f"Error connecting to MySQL: {e}")
+    except (Error, KeyError, FileNotFoundError):
+        st.error("StudyWell could not reach MySQL. Check your database settings or try guest mode.")
+        if st.session_state.get("logged_in"):
+            st.stop()
         return None
 
 
 def execute_query(query, params=None, fetch=None):
-    """
-    A reusable helper function to execute database queries.
-    :param query: SQL query string.
-    :param params: A tuple of parameters for prepared statements.
-    :param fetch: "one", "all", or None (for INSERT/UPDATE/DELETE).
-    :return: Query result or last inserted ID.
-    """
-    conn = get_connection()
+    conn = get_live_connection()
     if conn is None:
         return None
-    cursor = conn.cursor(prepared=True if params else False)
+    cursor = None
     try:
-        cursor.execute(query, params)
-        if fetch == "one":
-            result = cursor.fetchone()
-            return result
-        elif fetch == "all":
-            result = cursor.fetchall()
-            # If results are returned, get column names for DataFrame conversion
-            if result:
-                columns = [i[0] for i in cursor.description]
-                return pd.DataFrame(result, columns=columns)
-            return pd.DataFrame()
+        if isinstance(conn, sqlite3.Connection):
+            cursor = guest.query(conn, query, params)
         else:
-            conn.commit()
-            return cursor.lastrowid # Useful for INSERT operations
-    except Error as e:
-        st.error(f"Database Query Error: {e}")
-        return None
+            cursor = conn.cursor()
+            cursor.execute(query, params)
+        if fetch == "one":
+            return cursor.fetchone()
+        if fetch == "all":
+            return pd.DataFrame(cursor.fetchall(), columns=cursor.column_names if hasattr(cursor, "column_names")
+                                else [col[0] for col in cursor.description])
+        conn.commit()
+        return cursor.lastrowid
+    except (Error, sqlite3.Error):
+        conn.rollback()
+        st.error("Could not save or load this entry. Check for duplicate entries and try again.")
+        st.stop()
     finally:
-        cursor.close()
-        # The connection itself is managed by st.cache_resource, so we don't close it here.
+        if cursor is not None:
+            cursor.close()
 
 
 def call_procedure(proc_name, args=()):
-    """
-    A reusable helper function to call stored procedures.
-    :param proc_name: Name of the stored procedure.
-    :param args: A tuple of arguments for the procedure.
-    :return: The result from the procedure.
-    """
-    conn = get_connection()
+    conn = get_live_connection()
     if conn is None:
         return None
-    cursor = conn.cursor()
-    try:
-        # The last argument is for the OUT parameter
-        result_args = cursor.callproc(proc_name, args)
-        conn.commit()
-        return result_args
-    except Error as e:
-        st.error(f"Error calling procedure '{proc_name}': {e}")
+    if isinstance(conn, sqlite3.Connection):
+        if proc_name == "sp_CompleteTask" and guest.unlocked(conn, args[1]):
+            execute_query("UPDATE Tasks SET Status='Completed' WHERE TaskID=%s", (args[1],))
+            return args
         return None
-    finally:
-        cursor.close()
+    with conn.cursor() as cursor:
+        try:
+            result = cursor.callproc(proc_name, args)
+            conn.commit()
+            return result
+        except Error:
+            conn.rollback()
+            st.error("Could not finish this action. Please check your details.")
+            st.stop()
 
 
 def call_function(func_name, args=()):
-    """
-    A reusable helper function to call database functions.
-    :param func_name: Name of the function.
-    :param args: A tuple of arguments for the function.
-    :return: The return value from the function.
-    """
-    conn = get_connection()
-    if conn is None:
-        return None
-    
-    # Construct the query string with placeholders for prepared statements
-    placeholders = ', '.join(['%s'] * len(args)) if args else ''
-    query = f"SELECT {func_name}({placeholders})" if placeholders else f"SELECT {func_name}()"
-    
-    cursor = conn.cursor(prepared=True)
-    try:
-        cursor.execute(query, args)
-        result = cursor.fetchone()
-        if result:
-            return result[0]
-        return None
-    except Error as e:
-        st.error(f"Error calling function '{func_name}': {e}")
-        return None
-    finally:
-        cursor.close()
+    if "guest_db" in st.session_state:
+        if func_name == "fn_IsTaskUnlocked":
+            return guest.unlocked(st.session_state.guest_db, args[0])
+        raise ValueError("Unsupported guest function")
+    placeholders = ", ".join(["%s"] * len(args))
+    row = execute_query(f"SELECT {func_name}({placeholders})", args, fetch="one")
+    return row[0] if row else None

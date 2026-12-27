@@ -7,7 +7,7 @@ def show():
     st.title("Notifications")
     st.write("All system-generated alerts and notifications appear here.")
     user_id = st.session_state['user_id']
-    
+
     # Fetch notifications
     notifications_df = execute_query(
         "SELECT NotificationID, Message, CreatedAt FROM Notifications WHERE UserID = %s ORDER BY CreatedAt DESC",

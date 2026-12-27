@@ -6,7 +6,7 @@ def show():
     """Displays the admin dashboard for managing campus resources."""
     st.title("Admin Dashboard")
     st.subheader("Manage Campus Resources")
-    
+
     # --- Display Resources ---
     resources_df = execute_query("SELECT ResourceID, ResourceName, ResourceType, ContactInfo FROM CampusResources", fetch="all")
     if resources_df is None:
@@ -25,13 +25,13 @@ def show():
             res_type = st.selectbox("Resource Type", ["Academic", "Wellness", "Financial", "Career"])
             contact = st.text_input("Contact Info (Email, Phone, or URL)")
             submitted = st.form_submit_button("Add Resource")
-            
+
             if submitted:
                 query = "INSERT INTO CampusResources (ResourceName, ResourceType, ContactInfo) VALUES (%s, %s, %s)"
                 execute_query(query, (name, res_type, contact))
                 st.success("Resource added successfully!")
                 st.rerun()
-                
+
     with tab2:
         if resources_df is not None and not resources_df.empty:
             resource_to_edit_id = st.selectbox(
@@ -45,7 +45,7 @@ def show():
                 new_name = st.text_input("Resource Name", value=selected_resource['ResourceName'])
                 new_type = st.selectbox("Resource Type", ["Academic", "Wellness", "Financial", "Career"], index=["Academic", "Wellness", "Financial", "Career"].index(selected_resource['ResourceType']))
                 new_contact = st.text_input("Contact Info", value=selected_resource['ContactInfo'])
-                
+
                 submitted = st.form_submit_button("Update Resource")
                 if submitted:
                     query = "UPDATE CampusResources SET ResourceName = %s, ResourceType = %s, ContactInfo = %s WHERE ResourceID = %s"
@@ -54,7 +54,7 @@ def show():
                     st.rerun()
         else:
             st.info("No resources to edit.")
-            
+
     with tab3:
         if resources_df is not None and not resources_df.empty:
             resource_to_delete_id = st.selectbox(

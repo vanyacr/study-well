@@ -1,39 +1,40 @@
+import bcrypt
 import streamlit as st
-# bcrypt is no longer needed in this file
-# import bcrypt
 
-# *** CHANGED: This function no longer hashes, it just returns the password as-is. ***
+
 def hash_password(password):
-    """
-    (DEMO-ONLY) This function now returns the password in plain text.
-    In a real app, this MUST be a hashing function.
-    """
-    return password
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
-# *** CHANGED: This function now does a simple string comparison. ***
+
 def verify_password(plain_password, stored_password):
-    """
-    (DEMO-ONLY) This function compares the plain text password to the one from the DB.
-    """
+    if stored_password.startswith(("$2a$", "$2b$", "$2y$")):
+        try:
+            return len(plain_password.encode()) <= 72 and bcrypt.checkpw(
+                plain_password.encode(), stored_password.encode())
+        except ValueError:
+            return False
+    # Existing accounts in master_setup.sql use plaintext demo passwords.
     return plain_password == stored_password
 
-# (The rest of the file is the same)
+
 def initialize_session_state():
-    if 'logged_in' not in st.session_state: st.session_state['logged_in'] = False
-    if 'user_id' not in st.session_state: st.session_state['user_id'] = None
-    if 'user_name' not in st.session_state: st.session_state['user_name'] = None
-    if 'user_role' not in st.session_state: st.session_state['user_role'] = None
+    st.session_state.setdefault("logged_in", False)
+    for key in ("user_id", "user_name", "user_role"):
+        st.session_state.setdefault(key, None)
+
 
 def logout():
-    st.session_state['logged_in'] = False
-    st.session_state['user_id'] = None
-    st.session_state['user_name'] = None
-    st.session_state['user_role'] = None
-    st.success("You have been logged out successfully.")
+    if "guest_db" in st.session_state:
+        st.session_state.guest_db.close()
+    if "mysql_db" in st.session_state:
+        st.session_state.mysql_db.close()
+    st.session_state.clear()
     st.rerun()
 
+
 def is_admin():
-    return st.session_state.get('user_role') == 'Admin'
+    return st.session_state.get("user_role") == "Admin"
+
 
 def is_student():
-    return st.session_state.get('user_role') == 'Student'
+    return st.session_state.get("user_role") == "Student"

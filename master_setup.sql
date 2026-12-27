@@ -14,8 +14,8 @@
 -- ---------------------------------------------------------------------------------
 --  STEP 1: DATABASE CREATION
 -- ---------------------------------------------------------------------------------
-CREATE DATABASE IF NOT EXISTS studywelldb;
-USE studywelldb;
+CREATE DATABASE IF NOT EXISTS study_wellnessdb;
+USE study_wellnessdb;
 
 -- ---------------------------------------------------------------------------------
 --  STEP 2: DROP EXISTING OBJECTS FOR A CLEAN SLATE
@@ -43,7 +43,17 @@ CREATE TABLE `WellnessLogs` ( `LogID` INT AUTO_INCREMENT PRIMARY KEY, `UserID` I
 CREATE TABLE `StudySessions` ( `SessionID` INT AUTO_INCREMENT PRIMARY KEY, `UserID` INT NOT NULL, `CourseID` INT NOT NULL, `TaskID` INT, `SessionDate` DATE NOT NULL, `DurationMinutes` INT NOT NULL, FOREIGN KEY (`UserID`) REFERENCES `Users`(`UserID`) ON DELETE CASCADE, FOREIGN KEY (`CourseID`) REFERENCES `Courses`(`CourseID`) ON DELETE CASCADE, FOREIGN KEY (`TaskID`) REFERENCES `Tasks`(`TaskID`) ON DELETE SET NULL );
 CREATE TABLE `Notifications` ( `NotificationID` INT AUTO_INCREMENT PRIMARY KEY, `UserID` INT NOT NULL, `Message` TEXT NOT NULL, `CreatedAt` TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (`UserID`) REFERENCES `Users`(`UserID`) ON DELETE CASCADE );
 CREATE TABLE `CampusResources` ( `ResourceID` INT AUTO_INCREMENT PRIMARY KEY, `ResourceName` VARCHAR(255) NOT NULL, `ResourceType` ENUM('Academic', 'Wellness', 'Financial', 'Career') NOT NULL, `ContactInfo` VARCHAR(255) NOT NULL );
-
+CREATE TABLE `Goals` (
+  `GoalID` INT AUTO_INCREMENT PRIMARY KEY,
+  `UserID` INT NOT NULL,
+  `GoalType` ENUM('WeeklyStudyHours') NOT NULL,
+  `TargetValue` DECIMAL(10,2) NOT NULL,
+  `StartDate` DATE NOT NULL,
+  `EndDate` DATE NOT NULL,
+  `Status` ENUM('InProgress', 'Completed') NOT NULL DEFAULT 'InProgress',
+  UNIQUE KEY `user_goal_week` (`UserID`, `GoalType`, `StartDate`), -- Prevents duplicate goals for the same week
+  FOREIGN KEY (`UserID`) REFERENCES `Users`(`UserID`) ON DELETE CASCADE
+);
 -- ---------------------------------------------------------------------------------
 --  STEP 4: INSERT ALL DEMO DATA
 -- ---------------------------------------------------------------------------------
@@ -75,7 +85,7 @@ INSERT INTO `Users` (`Name`, `Email`, `Password`, `Role`) VALUES
 
 -- Part C: Link Students to Semesters
 INSERT INTO `UserSemesters` (`UserID`, `SemesterID`) VALUES (2,1), (3,1), (4,2), (5,1), (6,2), (7,1), (8,2), (9,1), (10,2), (11,1), (12,2), (13,1), (14,2), (15,1), (16,2), (17,1);
-
+INSERT INTO `Goals` (`UserID`, `GoalType`, `TargetValue`, `StartDate`, `EndDate`) VALUES (2, 'WeeklyStudyHours', 10, CURDATE() - INTERVAL (WEEKDAY(CURDATE())) DAY, CURDATE() + INTERVAL (6 - WEEKDAY(CURDATE())) DAY);
 -- Part D: Populate Rich Data for 5 Key Users
 
 -- USER 1: Vanya Sharma (UserID=2)
@@ -129,6 +139,7 @@ INSERT INTO `Notifications` (`UserID`, `Message`) VALUES (2, 'Welcome! Remember 
 --  STEP 5: CREATE FUNCTIONS, STORED PROCEDURES, AND TRIGGERS
 -- ---------------------------------------------------------------------------------
 SET GLOBAL log_bin_trust_function_creators = 1;
+
 DELIMITER $$
 
 CREATE FUNCTION `fn_IsTaskUnlocked`(p_TaskID INT) RETURNS tinyint(1) BEGIN DECLARE v_PrereqID INT; DECLARE v_PrereqStatus VARCHAR(20); SELECT PrerequisiteTaskID INTO v_PrereqID FROM Tasks WHERE TaskID = p_TaskID; IF v_PrereqID IS NULL THEN RETURN 1; END IF; SELECT Status INTO v_PrereqStatus FROM Tasks WHERE TaskID = v_PrereqID; IF v_PrereqStatus = 'Completed' THEN RETURN 1; ELSE RETURN 0; END IF; END$$
